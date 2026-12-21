@@ -1,0 +1,24 @@
+{
+  "name": "react-system-theme-sync",
+  "version": "1.0.0",
+  "description": "Zero-dependency React hook for reliable system dark/light theme detection, persistence, and DOM class synchronization.",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "keywords": [
+    "react",
+    "dark-mode",
+    "theme",
+    "prefers-color-scheme",
+    "hook",
+    "tailwind"
+  ],
+  "author": "P Sreeram",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sree-963/react-system-theme-sync.git"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0"
+  }
+}
