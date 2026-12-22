@@ -1,18 +1,35 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export interface SystemThemeOptions {
+export interface UseSystemThemeOptions {
+  /** Key used in localStorage (default: 'theme') */
   storageKey?: string;
-  attribute?: string;
+  /** Initial fallback theme when no preference is stored (default: 'system') */
+  defaultTheme?: ThemeMode;
+  /** HTML attribute set on <html> element; pass null/empty string to disable (default: 'data-theme') */
+  attribute?: string | null;
+  /** Toggle 'light' / 'dark' classes on <html> for Tailwind CSS (default: false) */
   useClass?: boolean;
-  defaultMode?: ThemeMode;
+  /** Sync theme updates across open browser tabs via storage events (default: true) */
+  syncTabs?: boolean;
 }
 
-export interface SystemThemeResult {
-  mode: ThemeMode;
+export interface UseSystemThemeReturn {
+  /** Current user-selected mode ('light' | 'dark' | 'system') */
+  theme: ThemeMode;
+  /** Actual active theme ('light' | 'dark') */
   resolvedTheme: ResolvedTheme;
-  setMode: (mode: ThemeMode) => void;
+  /** Current OS preference ('light' | 'dark') */
+  systemTheme: ResolvedTheme;
+  /** Update the active theme and persist to localStorage */
+  setTheme: (theme: ThemeMode | ((prev: ThemeMode) => ThemeMode)) => void;
+  /** Toggle between 'light' and 'dark' based on resolvedTheme */
   toggleTheme: () => void;
+  /** Convenience boolean: true when resolvedTheme === 'dark' */
+  isDark: boolean;
+  /** True after client-side mount; useful for avoiding SSR hydration mismatches */
+  isHydrated: boolean;
 }
 
-export function useSystemTheme(options?: SystemThemeOptions): SystemThemeResult;
+export declare function useSystemTheme(options?: UseSystemThemeOptions): UseSystemThemeReturn;
+export default useSystemTheme;

@@ -4,7 +4,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/react-system-theme-sync.svg)](https://www.npmjs.com/package/react-system-theme-sync)
 [![license](https://img.shields.io/npm/l/react-system-theme-sync.svg)](https://github.com/sree-963/react-system-theme-sync/blob/main/LICENSE)
 
-A lightweight, zero-dependency React hook to sync **light**, **dark**, and **OS system** (`prefers-color-scheme`) themes in real time—with `localStorage` persistence and built-in support for both CSS variables (`data-theme`) and Tailwind CSS (`.dark`).
+A lightweight, zero-dependency React hook to sync **light**, **dark**, and **OS system** (`prefers-color-scheme`) themes in real time—with `localStorage` persistence, cross-tab sync, SSR hydration safety, and built-in support for both CSS variables (`data-theme`) and Tailwind CSS (`.dark`).
 
 🔗 **[Live Interactive Demo](https://theme-tests.netlify.app/)**
 
@@ -12,7 +12,9 @@ A lightweight, zero-dependency React hook to sync **light**, **dark**, and **OS 
 
 ## Features
 
-- **Real-time OS theme sync:** Automatically updates when the user switches Windows, macOS, iOS, or Android appearance settings while `mode === 'system'`.
+- **Real-time OS theme sync:** Automatically updates when the user switches Windows, macOS, iOS, or Android appearance settings while `theme === 'system'`.
+- **Cross-tab synchronization:** Syncs theme updates across open browser tabs automatically via `storage` events (`syncTabs: true`).
+- **SSR & hydration safety:** Guards browser APIs and exposes `isHydrated` to avoid hydration mismatches in Next.js and Remix.
 - **Zero dependencies:** Pure React hook with full TypeScript definitions included.
 - **Flexible styling support:** Works with `[data-theme="dark"]` CSS custom properties or Tailwind CSS class-based dark mode (`useClass: true`).
 - **Persistent state:** Remembers user choices across reloads via `localStorage`.
@@ -23,3 +25,85 @@ A lightweight, zero-dependency React hook to sync **light**, **dark**, and **OS 
 
 ```bash
 npm install react-system-theme-sync
+```
+
+---
+
+## Quick Usage
+
+```jsx
+import { useSystemTheme } from 'react-system-theme-sync';
+
+export function ThemeSwitcher() {
+  const { theme, resolvedTheme, setTheme, toggleTheme, isDark, isHydrated } = useSystemTheme({
+    storageKey: 'theme',
+    defaultTheme: 'system',
+    attribute: 'data-theme',
+    useClass: false,
+    syncTabs: true,
+  });
+
+  if (!isHydrated) {
+    return null;
+  }
+
+  return (
+    <div>
+      <p>Active theme: {resolvedTheme} (selected: {theme})</p>
+      <button onClick={toggleTheme}>
+        Switch to {isDark ? 'Light' : 'Dark'}
+      </button>
+      <button onClick={() => setTheme('system')}>Use System</button>
+    </div>
+  );
+}
+```
+
+---
+
+## Tailwind CSS Setup
+
+Configure Tailwind to use the `class` strategy (`darkMode: 'class'` in Tailwind v3, or `@custom-variant dark (&:where(.dark, .dark *));` in Tailwind v4), then pass `useClass: true`:
+
+```jsx
+const { resolvedTheme, toggleTheme } = useSystemTheme({
+  useClass: true,
+  attribute: null,
+});
+```
+
+---
+
+## API Reference
+
+### Options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `storageKey` | `string` | `'theme'` | Key used in `localStorage` for persisting the selected theme |
+| `defaultTheme` | `'light' \| 'dark' \| 'system'` | `'system'` | Fallback theme when no stored preference exists |
+| `attribute` | `string \| null` | `'data-theme'` | HTML attribute set on `document.documentElement`; pass `null` or `''` to disable |
+| `useClass` | `boolean` | `false` | Toggle `'light'` / `'dark'` classes on `<html>` for Tailwind CSS |
+| `syncTabs` | `boolean` | `true` | Sync theme changes automatically across open browser tabs via `storage` events |
+
+### Return Values
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `theme` | `'light' \| 'dark' \| 'system'` | Current user-selected mode |
+| `resolvedTheme` | `'light' \| 'dark'` | Actual active theme applied to the document |
+| `systemTheme` | `'light' \| 'dark'` | Current OS `prefers-color-scheme` preference |
+| `setTheme` | `(theme) => void` | Updates the theme (accepts a value or updater function) and saves to `localStorage` |
+| `toggleTheme` | `() => void` | Toggles between `'light'` and `'dark'` based on `resolvedTheme` |
+| `isDark` | `boolean` | `true` when `resolvedTheme === 'dark'` |
+| `isHydrated` | `boolean` | `true` once mounted on the client; prevents SSR hydration mismatches |
+
+---
+
+## Contributing
+
+Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/sree-963/react-system-theme-sync/issues) or read [CONTRIBUTING.md](https://github.com/sree-963/react-system-theme-sync/blob/main/CONTRIBUTING.md).
+
+## License
+
+MIT © [P Sreeram](https://github.com/sree-963)

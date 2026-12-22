@@ -1,39 +1,84 @@
 import { useState, useEffect, useCallback } from 'react';
 
-const STORAGE_KEY = 'theme-preference';
+const VALID_THEMES = ['light', 'dark', 'system'];
 
-function getSystemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
+const getSystemTheme = () => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'light';
+  }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
+};
 
-export function useSystemTheme({
-  storageKey = STORAGE_KEY,
-  attribute = 'data-theme',
-  useClass = false,
-  defaultMode = 'system'
-} = {}) {
-  const [mode, setMode] = useState(() => {
-    if (typeof window === 'undefined') return defaultMode;
-    return localStorage.getItem(storageKey) || defaultMode;
-  });
+const readStoredTheme = (storageKey, defaultTheme) => {
+  if (typeof window === 'undefined') return defaultTheme;
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    return VALID_THEMES.includes(saved) ? saved : defaultTheme;
+  } catch {
+    return defaultTheme;
+  }
+};
 
-  const [systemTheme, setSystemTheme] = useState(getSystemTheme);
+export function useSystemTheme(options = {}) {
+  const {
+    storageKey = 'theme',
+    defaultTheme = 'system',
+    attribute = 'data-theme',
+    useClass = false,
+    syncTabs = true,
+  } = options;
 
-  const resolvedTheme = mode === 'system' ? systemTheme : mode;
+  const [theme, setThemeState] = useState(() => readStoredTheme(storageKey, defaultTheme));
+  const [systemTheme, setSystemTheme] = useState(() => getSystemTheme());
+  const [isHydrated, setIsHydrated] = useState(false);
 
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
+
+  // Mark client hydration complete (for Next.js / SSR apps)
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
+    setIsHydrated(true);
+    setThemeState(readStoredTheme(storageKey, defaultTheme));
+    setSystemTheme(getSystemTheme());
+  }, [storageKey, defaultTheme]);
+
+  // Listen to OS prefers-color-scheme changes in real time
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = (event) => {
+    const handleMediaChange = (event) => {
       setSystemTheme(event.matches ? 'dark' : 'light');
     };
 
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleMediaChange);
+      return () => mediaQuery.removeEventListener('change', handleMediaChange);
+    }
+
+    mediaQuery.addListener(handleMediaChange);
+    return () => mediaQuery.removeListener(handleMediaChange);
   }, []);
 
+  // Sync theme across open browser tabs via localStorage 'storage' event
+  useEffect(() => {
+    if (!syncTabs || typeof window === 'undefined') return undefined;
+
+    const handleStorageChange = (event) => {
+      if (event.key !== storageKey) return;
+      if (event.newValue === null) {
+        setThemeState(defaultTheme);
+      } else if (VALID_THEMES.includes(event.newValue)) {
+        setThemeState(event.newValue);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [storageKey, defaultTheme, syncTabs]);
+
+  // Apply resolved theme to document.documentElement
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -41,21 +86,43 @@ export function useSystemTheme({
     if (useClass) {
       root.classList.remove('light', 'dark');
       root.classList.add(resolvedTheme);
-    } else {
-      root.setAttribute(attribute, resolvedTheme);
     }
 
-    try {
-      localStorage.setItem(storageKey, mode);
-    } catch (_) {}
-  }, [mode, resolvedTheme, attribute, useClass, storageKey]);
+    if (attribute) {
+      root.setAttribute(attribute, resolvedTheme);
+    }
+  }, [resolvedTheme, attribute, useClass]);
+
+  const setTheme = useCallback(
+    (nextTheme) => {
+      const value = typeof nextTheme === 'function' ? nextTheme(theme) : nextTheme;
+      if (!VALID_THEMES.includes(value)) return;
+
+      setThemeState(value);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(storageKey, value);
+        } catch {
+          // Ignore storage quota or private browsing errors
+        }
+      }
+    },
+    [storageKey, theme]
+  );
 
   const toggleTheme = useCallback(() => {
-    setMode((prev) => {
-      const current = prev === 'system' ? systemTheme : prev;
-      return current === 'dark' ? 'light' : 'dark';
-    });
-  }, [systemTheme]);
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  }, [resolvedTheme, setTheme]);
 
-  return { mode, resolvedTheme, setMode, toggleTheme };
+  return {
+    theme,
+    resolvedTheme,
+    systemTheme,
+    setTheme,
+    toggleTheme,
+    isDark: resolvedTheme === 'dark',
+    isHydrated,
+  };
 }
+
+export default useSystemTheme;
