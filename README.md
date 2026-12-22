@@ -98,6 +98,12 @@ const { resolvedTheme, toggleTheme } = useSystemTheme({
 | `isDark` | `boolean` | `true` when `resolvedTheme === 'dark'` |
 | `isHydrated` | `boolean` | `true` once mounted on the client; prevents SSR hydration mismatches |
 
+### Compatibility with v1.0.x
+
+`defaultMode`, `mode`, and `setMode` are deprecated aliases for `defaultTheme`,
+`theme`, and `setTheme`. When both options are set, `defaultTheme` takes
+precedence. Migrate to the new names in new code.
+
 ---
 
 ## Contributing

@@ -22,7 +22,8 @@ const readStoredTheme = (storageKey, defaultTheme) => {
 export function useSystemTheme(options = {}) {
   const {
     storageKey = 'theme',
-    defaultTheme = 'system',
+    defaultMode = 'system',
+    defaultTheme = defaultMode,
     attribute = 'data-theme',
     useClass = false,
     syncTabs = true,
@@ -116,9 +117,11 @@ export function useSystemTheme(options = {}) {
 
   return {
     theme,
+    mode: theme,
     resolvedTheme,
     systemTheme,
     setTheme,
+    setMode: setTheme,
     toggleTheme,
     isDark: resolvedTheme === 'dark',
     isHydrated,
