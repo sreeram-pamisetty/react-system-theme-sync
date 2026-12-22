@@ -1,6 +1,6 @@
 {
   "name": "react-system-theme-sync",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Zero-dependency React hook for reliable system dark/light theme detection, persistence, and DOM class synchronization.",
   "main": "src/index.js",
   "types": "src/index.d.ts",
