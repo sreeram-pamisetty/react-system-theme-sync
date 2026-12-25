@@ -19,10 +19,31 @@ const readStoredTheme = (storageKey, defaultTheme) => {
   }
 };
 
-export function useSystemTheme(options = {}) {
+const escapeForInlineScript = (value) =>
+  JSON.stringify(value).replace(/</g, '\\u003c');
+
+export function getThemeInitScript(options = {}) {
   const {
     storageKey = 'theme',
     defaultTheme = 'system',
+    attribute = 'data-theme',
+    useClass = false,
+  } = options;
+
+  const fallbackTheme = VALID_THEMES.includes(defaultTheme) ? defaultTheme : 'system';
+  const serializedKey = escapeForInlineScript(storageKey);
+  const serializedFallback = escapeForInlineScript(fallbackTheme);
+  const serializedAttribute = attribute ? escapeForInlineScript(attribute) : 'null';
+  const serializedUseClass = useClass ? 'true' : 'false';
+
+  return `(function(){try{var k=${serializedKey},d=${serializedFallback},a=${serializedAttribute},c=${serializedUseClass},v=['light','dark','system'],s=localStorage.getItem(k),t=v.indexOf(s)!==-1?s:d,r=t==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t,el=document.documentElement;if(c){el.classList.remove('light','dark');el.classList.add(r);}if(a){el.setAttribute(a,r);}}catch(e){}})();`;
+}
+
+export function useSystemTheme(options = {}) {
+  const {
+    storageKey = 'theme',
+    defaultMode = 'system',
+    defaultTheme = defaultMode,
     attribute = 'data-theme',
     useClass = false,
     syncTabs = true,
@@ -116,9 +137,11 @@ export function useSystemTheme(options = {}) {
 
   return {
     theme,
+    mode: theme,
     resolvedTheme,
     systemTheme,
     setTheme,
+    setMode: setTheme,
     toggleTheme,
     isDark: resolvedTheme === 'dark',
     isHydrated,

@@ -74,9 +74,42 @@ const { resolvedTheme, toggleTheme } = useSystemTheme({
 
 ---
 
+## SSR / Next.js App Router (No-Flash Script)
+
+To prevent a flash of unstyled content (FOUC) before React hydrates, inject the inline script returned by `getThemeInitScript()` into your document `<head>`:
+
+```jsx
+// app/layout.jsx
+import { getThemeInitScript } from 'react-system-theme-sync';
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: getThemeInitScript({
+              storageKey: 'theme',
+              defaultTheme: 'system',
+              attribute: 'data-theme',
+              useClass: false,
+            }),
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Pass the same options you pass to `useSystemTheme()` so the initial pre-hydration theme matches client state.
+
+---
+
 ## API Reference
 
-### Options
+### `useSystemTheme(options)`
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -97,6 +130,30 @@ const { resolvedTheme, toggleTheme } = useSystemTheme({
 | `toggleTheme` | `() => void` | Toggles between `'light'` and `'dark'` based on `resolvedTheme` |
 | `isDark` | `boolean` | `true` when `resolvedTheme === 'dark'` |
 | `isHydrated` | `boolean` | `true` once mounted on the client; prevents SSR hydration mismatches |
+
+### `getThemeInitScript(options)`
+
+Returns a self-contained inline JavaScript string that reads the saved theme (or falls back to `defaultTheme` / OS preference) and updates `document.documentElement` immediately on load.
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `storageKey` | `string` | `'theme'` | Key used in `localStorage` |
+| `defaultTheme` | `'light' \| 'dark' \| 'system'` | `'system'` | Fallback theme when no valid preference is stored |
+| `attribute` | `string \| null` | `'data-theme'` | HTML attribute set on `document.documentElement`; pass `null` or `''` to disable |
+| `useClass` | `boolean` | `false` | Toggle `'light'` / `'dark'` classes on `<html>` for Tailwind CSS |
+
+### Compatibility with v1.0.x
+
+`defaultMode`, `mode`, and `setMode` are deprecated aliases for `defaultTheme`, `theme`, and `setTheme`. When both options are set, `defaultTheme` takes precedence. Migrate to the new names in new code.
+
+---
+
+## Testing
+
+```bash
+npm test
+npm run typecheck
+```
 
 ---
 
