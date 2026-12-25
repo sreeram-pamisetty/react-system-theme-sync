@@ -1,9 +1,19 @@
 {
   "name": "react-system-theme-sync",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Zero-dependency React hook for reliable system dark/light theme detection, persistence, and DOM class synchronization.",
   "main": "src/index.js",
   "types": "src/index.d.ts",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext --target es2020 tests/types.check.ts"
+  },
   "keywords": [
     "react",
     "dark-mode",
@@ -20,5 +30,13 @@
   },
   "peerDependencies": {
     "react": ">=16.8.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
